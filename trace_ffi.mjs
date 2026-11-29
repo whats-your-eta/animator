@@ -128,8 +128,8 @@ function sourceFor(points) {
     return `    Path(Line(Point(${Math.round(p.x)}, ${Math.round(p.y)}), Point(${Math.round(q.x)}, ${Math.round(q.y)})), ${start}, ${end}, 2),`;
   });
   return `// Fourier outline of an uploaded picture.
-// Turning circles add up to this contour. The Circles slider keeps the largest
-// part of the series at 0 and every term at 100.
+// Turning circles add up to this contour. The Circles slider runs from 10
+// circles to 256.
 // Delete the fourier-points line to draw the lines below instead of the circles.
 // fourier-duration: ${DURATION}
 // fourier-points: ${coords}

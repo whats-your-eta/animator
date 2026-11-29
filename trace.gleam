@@ -44,25 +44,45 @@ pub fn series_from_source(
   }
 }
 
-/// How many circles to keep. At 0, the largest quarter of the series (and at
-/// least one). At 100, every coefficient.
+// The Circles slider. Ten circles is a coarse outline; 256 is enough detail
+// that a sharp corner reads clearly, without keeping every one of the 1024 terms.
+const circle_min = 10
+
+const circle_max = 256
+
+/// How many circles to keep. The slider runs from 10 to 256, and a value below
+/// 10 (including the shape slider's starting 0) sits at 10. A short contour
+/// cannot use more circles than it has points.
 pub fn term_count(shape_slider: Int, point_count: Int) -> Int {
-  let slider = case shape_slider < 0 {
-    True -> 0
+  let hi = circle_slider_max(point_count)
+  let lo = circle_slider_min(point_count)
+  case shape_slider < lo {
+    True -> lo
     False ->
-      case shape_slider > 100 {
-        True -> 100
+      case shape_slider > hi {
+        True -> hi
         False -> shape_slider
       }
   }
-  let percent = 25 + slider * 75 / 100
-  let count = point_count * percent / 100
-  case count < 1 {
+}
+
+/// Lowest value of the Circles slider for a contour of this length.
+pub fn circle_slider_min(point_count: Int) -> Int {
+  let hi = circle_slider_max(point_count)
+  case hi < circle_min {
+    True -> hi
+    False -> circle_min
+  }
+}
+
+/// Highest value of the Circles slider for a contour of this length.
+pub fn circle_slider_max(point_count: Int) -> Int {
+  case point_count < 1 {
     True -> 1
     False ->
-      case count > point_count {
+      case point_count < circle_max {
         True -> point_count
-        False -> count
+        False -> circle_max
       }
   }
 }
