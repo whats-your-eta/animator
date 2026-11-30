@@ -116,7 +116,42 @@ function bestContour(gray, w, h) {
   return edged.length >= ink.length ? edged : ink;
 }
 
+// A stroke shorter than this, in world units, is a click rather than a drawing.
+export const MIN_STROKE = 12;
+
 function sourceFor(points) {
+  return fourierSource(
+    points,
+    `// Fourier outline of an uploaded picture.
+// Turning circles add up to this contour. The Circles slider runs from 10
+// circles to 256.
+// Delete the fourier-points line to draw the lines below instead of the circles.`,
+  );
+}
+
+// One mouse stroke, already in world coordinates. The series closes it by
+// returning to the first point. Too short a stroke yields an empty string.
+export function strokeSource(points) {
+  if (!points || points.length < 2) return "";
+  const raw = points.map((p) => [p.x, p.y]);
+  let total = 0;
+  for (let i = 1; i < raw.length; i++) {
+    total += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
+  }
+  if (total < MIN_STROKE) return "";
+  const sampled = resample(raw, SAMPLES);
+  if (sampled.length < 8) return "";
+  return fourierSource(
+    sampled.map(([x, y]) => ({ x, y })),
+    `// Fourier outline of one stroke drawn on the canvas.
+// Only this stroke is kept. Drawing again replaces it. The end of the stroke
+// returns to the start so the series has one closed curve. The Circles slider
+// runs from 10 circles to 256.
+// Delete the fourier-points line to draw the lines below instead of the circles.`,
+  );
+}
+
+function fourierSource(points, header) {
   const coords = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(";");
   const stride = Math.max(1, Math.round(points.length / DRAW_LINES));
   const kept = [];
@@ -127,10 +162,7 @@ function sourceFor(points) {
     const end = Math.max(start + 1, Math.round(((i + 1) * DURATION) / kept.length));
     return `    Path(Line(Point(${Math.round(p.x)}, ${Math.round(p.y)}), Point(${Math.round(q.x)}, ${Math.round(q.y)})), ${start}, ${end}, 2),`;
   });
-  return `// Fourier outline of an uploaded picture.
-// Turning circles add up to this contour. The Circles slider runs from 10
-// circles to 256.
-// Delete the fourier-points line to draw the lines below instead of the circles.
+  return `${header}
 // fourier-duration: ${DURATION}
 // fourier-points: ${coords}
 fn draw(shape_slider: Int) -> List(Path) {
